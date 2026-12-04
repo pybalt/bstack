@@ -1,4 +1,4 @@
-# bstack
+﻿# bstack
 
 Personal development skill stack for coding agents, organized **by engineering workflow stage** rather than by programming language or vendor CLI.
 
@@ -6,9 +6,9 @@ The canonical stack manifest lives in [`bstack.yaml`](./bstack.yaml) (**9 stages
 
 ## Core Principles
 
-- **Proportional simplicity, zero technical debt:** overengineering is treated as a defect; ceremony and architecture scale with measured problem size and risk (**ODD** — Organic-Driven Development).
+- **Proportional simplicity, zero technical debt:** overengineering is treated as a defect; ceremony and architecture scale with measured problem size and risk (**ODD** â€” Organic-Driven Development).
 - **Observability & Security by Design:** structured logs, health/business metrics, and trust-boundary guardrails are built in from day one, never deferred.
-- **Verifying beats generating (RDD) + mandatory documentation closure:** frozen diff fingerprints, cross-model adversarial review (*Author ≠ Reviewer*), real behavioral QA, evidence-backed receipts that invalidate on 1-byte drift, and mandatory post-QA ADR/architecture/decision persistence to the workspace's knowledge sink(s) (Visual Architecture Board / `docs/adr/` + Engram).
+- **Verifying beats generating (RDD) + mandatory documentation closure:** frozen diff fingerprints, cross-model adversarial review (*Author â‰  Reviewer*), real behavioral QA, evidence-backed receipts that invalidate on 1-byte drift, and mandatory post-QA ADR/architecture/decision persistence to the workspace's knowledge sink(s) (Visual Architecture Board / `docs/adr/` + Engram).
 - **Standards-compliant 3-tier Progressive Disclosure:** every skill separates lean `SKILL.md` routers from on-demand `references/`, deterministic Python `scripts/` (JSON stdout), and copy-ready `assets/` templates (including engineering frameworks and a standalone interactive HTML shell).
 - **Context & environment parity:** prod-parity sandboxes gated by model privacy, Organizational Knowledge MCP, cross-session memory (e.g., [Engram](https://github.com/Gentleman-Programming/engram)), token-saving CLI proxies, and Linux-first execution.
 
@@ -75,10 +75,10 @@ Useful flags: `--force` to overwrite existing skills, `--no-adapter` to install 
 # Verify all 13 declared skills resolve cleanly
 python build.py --check
 
-# Build dist/bstack-0.8.0.zip with MANIFEST.json (sha256 per file)
+# Build dist/bstack-0.8.1.zip with MANIFEST.json (sha256 per file)
 python build.py
 ```
 
 ## License
 
-[MIT](./LICENSE) — Leonel Baltazar Bravo
+[MIT](./LICENSE) â€” Leonel Baltazar Bravo
