@@ -14,6 +14,26 @@ Before reaching for ML or ad-hoc heuristics, check whether the core problem is *
 | Uncertain parameters feeding a constrained plan | **Predict-then-Optimize / Chance-Constrained / Monte Carlo** | Use ML to forecast demand/cost distributions, then pass them into an optimizer or robust/stochastic solver — never train a black-box model to guess feasible schedules! |
 | Service capacity, worker pools, queues, SLA tail latency | **Queueing Theory (`MIT 6.262`: Little's Law & $M/G/1$)** | $L = \lambda W$; wait time scales nonlinearly as $\propto \frac{\rho}{1-\rho}$ — running a DB, API, or clinic at `> 80–85%` utilization triggers exponential queue explosions under variance |
 
+### Queueing Utilization Cliff & Quick LP Formulation (`SciPy HiGHS`)
+
+| Server / Pool Utilization ($\rho$) | Wait Multiplier $\frac{\rho}{1-\rho}$ | Operational Regime |
+| :---: | :---: | :--- |
+| `50%` (`0.50`) | `1.0×` | Comfortable headroom for bursty traffic |
+| `70%` (`0.70`) | `2.3×` | Healthy steady-state target for DBs / workers |
+| `80%` (`0.80`) | `4.0×` | Warning threshold — autoscale before crossing |
+| `90%` (`0.90`) | `9.0×` | Tail-latency (`p99`) degradation & retry storms |
+| `95%` (`0.95`) | `19.0×` | Saturation cliff — minor arrival spikes trigger timeouts |
+
+```python
+# Predict-then-Optimize LP skeleton (SciPy HiGHS): minimize cost subject to capacity & demand
+from scipy.optimize import linprog
+
+# Decision vars x >= 0 (e.g., units allocated per channel); c = predicted unit costs
+res = linprog(c=unit_costs, A_ub=capacity_matrix, b_ub=capacity_limits, A_eq=demand_matrix, b_eq=demand_targets, method="highs")
+assert res.success, f"Infeasible plan: {res.message}"
+# res.ineqlin.marginals gives exact SHADOW PRICES (marginal $ saved per +1 unit of bottleneck capacity!)
+```
+
 ## 2. MLOps & Production Serving Edges (`Stanford CS329S`)
 
 ### Eliminate Training-Serving Skew (The #1 Prod ML Failure)

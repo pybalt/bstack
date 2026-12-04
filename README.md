@@ -6,9 +6,9 @@ The canonical stack manifest lives in [`bstack.yaml`](./bstack.yaml) (**9 stages
 
 ## Core Principles
 
-- **Proportional simplicity, zero technical debt:** overengineering is treated as a defect; ceremony and architecture scale with measured problem size and risk (**ODD** â€” Organic-Driven Development).
+- **Proportional simplicity, zero technical debt:** overengineering is treated as a defect; ceremony and architecture scale with measured problem size and risk (**ODD** — Organic-Driven Development).
 - **Observability & Security by Design:** structured logs, health/business metrics, and trust-boundary guardrails are built in from day one, never deferred.
-- **Verifying beats generating (RDD) + mandatory documentation closure:** frozen diff fingerprints, cross-model adversarial review (*Author â‰  Reviewer*), real behavioral QA, evidence-backed receipts that invalidate on 1-byte drift, and mandatory post-QA ADR/architecture/decision persistence to the workspace's knowledge sink(s) (Visual Architecture Board / `docs/adr/` + Engram).
+- **Verifying beats generating (RDD) + mandatory documentation closure:** frozen diff fingerprints, cross-model adversarial review (*Author ≠ Reviewer*), real behavioral QA, evidence-backed receipts that invalidate on 1-byte drift, and mandatory post-QA ADR/architecture/decision persistence to the workspace's knowledge sink(s) (Visual Architecture Board / `docs/adr/` + Engram).
 - **Standards-compliant 3-tier Progressive Disclosure:** every skill separates lean `SKILL.md` routers from on-demand `references/`, deterministic Python `scripts/` (JSON stdout), and copy-ready `assets/` templates (including engineering frameworks and a standalone interactive HTML shell).
 - **Context & environment parity:** prod-parity sandboxes gated by model privacy, Organizational Knowledge MCP, cross-session memory (e.g., [Engram](https://github.com/Gentleman-Programming/engram)), token-saving CLI proxies, and Linux-first execution.
 
@@ -19,7 +19,7 @@ The canonical stack manifest lives in [`bstack.yaml`](./bstack.yaml) (**9 stages
 | 1 | **Environment** (`environment`) | DevEX, Organizational Knowledge MCP, persistent memory (Engram), deployments, private VMs, terminal proxies, versioning, and harnesses. | `environment` |
 | 2 | **Onboarding** (`onboarding`) | Fast codebase mapping for existing repos and guided seeding for new projects. | `onboarding` |
 | 3 | **Plan & Decide** (`plan`) | Measured domain-aware grilling with engineering frameworks and quarantined spikes before coding. | `grill`, `spike` |
-| 4 | **Build** (`build`) | Organic-Driven Development (ODD) execution with out-of-the-box observability/security and unified UI/UX (5-layer cognitive-load critique, `cog/*` traps, APCA CDP probe, Knaflic charts/tables, motion, mobile QA). | `odd-build`, `uiux` |
+| 4 | **Build** (`build`) | Organic-Driven Development (ODD) execution with out-of-the-box observability/security and unified UI/UX (5-layer cognitive-load critique, 30 `cog/*` traps, APCA CDP probe, Knaflic charts/tables, forms/interactions/AI-hybrid UX, Gen-1/Gen-2 UI copy `unslop`, motion, mobile QA). | `odd-build`, `uiux` |
 | 5 | **Delegate** (`delegate`) | Context-safe multi-agent orchestration, worktree isolation, and cross-family model routing. | `delegate` |
 | 6 | **Debug** (`debug`) | Systematic 4-phase root-cause investigation with tight feedback loops and automated `git bisect`. | `systematic-debugging` |
 | 7 | **Review & QA** (`review`) | Receipt-Driven Development (RDD): cross-model adversarial review, live behavioral QA, and fingerprint-bound receipts. | `adversarial-review`, `qa-verify` |
@@ -75,10 +75,10 @@ Useful flags: `--force` to overwrite existing skills, `--no-adapter` to install 
 # Verify all 13 declared skills resolve cleanly
 python build.py --check
 
-# Build dist/bstack-0.8.1.zip with MANIFEST.json (sha256 per file)
+# Build dist/bstack-0.9.0.zip with MANIFEST.json (sha256 per file)
 python build.py
 ```
 
 ## License
 
-[MIT](./LICENSE) â€” Leonel Baltazar Bravo
+[MIT](./LICENSE) — Leonel Baltazar Bravo

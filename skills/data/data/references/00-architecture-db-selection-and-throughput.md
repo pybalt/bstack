@@ -52,4 +52,31 @@ Never choose a database by buzzword. Characterize the workload across 5 concrete
 - **Protect caches from thundering herds (`MIT 6.5840` Memcached):** When a hot cache key expires, use **leases / single-flight request coalescing** + jittered TTLs so 1,000 concurrent requests don't stampede the database simultaneously.
 - **Pre-aggregate & cover hot paths:** Use covering indexes (`INCLUDE (...)`) for OLTP hot reads and materialized rollups / Gold OBT tables for high-QPS BI dashboards.
 
+## 5. Concrete Throughput Recipes & Sizing Thresholds
+
+| Bottleneck | Naive Pattern (Slow / Fragile) | Production Fix | Typical Speedup |
+| :--- | :--- | :--- | :---: |
+| **Bulk OLTP load** | `for row in rows: cur.execute("INSERT ...")` | Postgres `COPY ... FROM STDIN` / batch multi-row `INSERT` (1k–10k rows/tx) | `50–500×` |
+| **High-write PK index** | `id UUID DEFAULT gen_random_uuid()` (UUIDv4) | **UUIDv7** / ULID / `BIGINT GENERATED ALWAYS AS IDENTITY` | `3–10×` write IOPS, ~50% less B-Tree bloat |
+| **Warehouse -> Python export** | `pd.read_sql()` over row-based JDBC/psycopg2 | `connectorx.read_sql()` / BigQuery Storage Read API (Arrow) / DuckDB Parquet | `10–50×` |
+| **Connection storm** | 400 serverless workers opening direct Postgres connections | **PgBouncer** (`transaction` pooling mode) capping backend sockets to `2–4×` vCPU | Prevents RAM exhaustion & lock convoy |
+| **Small-file Parquet lake** | Writing 50 KB files every 10 seconds to S3/GCS | Buffer micro-batches or compact into **128–512 MB** sorted Parquet files | `5–30×` query planning & scan speed |
+
+```sql
+-- PostgreSQL high-throughput pattern: monotonic key + covering hot-read index
+CREATE TABLE events (
+    event_id      BIGINT GENERATED ALWAYS AS IDENTITY,
+    tenant_id     INT         NOT NULL,
+    event_at_utc  TIMESTAMPTZ NOT NULL,
+    status        TEXT        NOT NULL,
+    amount_cents  BIGINT      NOT NULL,
+    PRIMARY KEY (event_at_utc, event_id)
+) PARTITION BY RANGE (event_at_utc);
+
+-- Equality predicate first, range second, hot readout columns in INCLUDE (index-only scan)
+CREATE INDEX idx_events_tenant_time_cov
+    ON events (tenant_id, event_at_utc DESC)
+    INCLUDE (status, amount_cents);
+```
+
 *(For big architectural choices between 2–3 competing stacks, pair with `visual-brief` to show the trade-off matrix before asking the user to decide.)*

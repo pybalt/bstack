@@ -31,11 +31,12 @@ Encode strategic desirability directly into the four quadrants so priority reads
 | **Fill-ins** *(Low Impact · High Feasibility)* | `fill` | Quiet neutral surface (`--zone`), low prominence | `Optional` |
 | **Money Pits** *(Low Impact · High Effort)* | `cut` | Muted gray surface with diagonal SVG hatch + strikethrough titles | `Avoid` |
 
-## 4. Chart Attention Discipline (*Gray + 1 Accent* & Unanchored Figures)
+## 4. Chart Attention Discipline (*Gray + 1 Accent*, Direct Labels & Unanchored Figures)
 
-- **Default comparison series to calm gray (`--ctl`), spend 1 accent on the focal conclusion/winner:** in `line`, `scatter`, `radar`, and `pareto` charts, keep historical/dominated series muted and highlight only the winning or breaching series with primary accent color and direct vertex/end labels (*Similarity*).
-- **Anchor every figure:** pair `%` deltas with absolutes (`-48% · 248ms → 128ms`) and include scope/unit context so exported screenshots stand alone (`cog/unanchored-figure`).
-- **Maintain APCA + WCAG legibility:** verify light and dark renders with `scripts/validate_brief.py` (WCAG) and optionally `uiux/scripts/audit_cdp.mjs` (APCA `Lc >= 75` for small labels, `>= 44px` mobile hit areas).
+- **Default comparison series to calm gray (`--ctl`), spend 1 accent on the focal conclusion/winner:** in `line`, `radar`, and `scatter` charts, pass `focal: true` on the single focal series (or `muted: true` / `dominated: true` on historical baselines) so `brief-shell.html` automatically pushes context series into `--ctl` neutral gray and highlights only the winning or breaching series with primary accent color (*Similarity*).
+- **Direct end-of-series labels by default (`line`):** when `series.length <= 4`, `renderLine` automatically places anti-colliding color-matched labels + final values beside each line endpoint (`directLabels: true`), eliminating top-legend eye ping-pong (*Split-Attention Effect*). Set `directLabels: false` or `showLegend: true` only when dense labels require a separate key.
+- **Anchor every figure:** pair `%` deltas with absolutes (`-48% · 248ms -> 128ms`) and include scope/unit context so exported screenshots stand alone (`cog/unanchored-figure`).
+- **Maintain APCA + WCAG legibility:** verify light and dark renders with `scripts/validate_brief.py` (WCAG 2.1 AA) and `uiux/scripts/audit_cdp.mjs` (APCA `|Lc| >= 75` for small labels/badges, borders `>= Lc 15`, `>= 12px` text floor, `>= 44px` mobile hit areas). For deep chart & table selection rules, see `uiux/references/19-dashboards-and-tables.md`.
 
 ## 5. Chat-First Decision Flow (Zero Copy-Paste Friction)
 

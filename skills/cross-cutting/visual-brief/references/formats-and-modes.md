@@ -21,14 +21,14 @@ All **19 quantitative charts** render as **pure inline SVG** with **zero externa
 | Category | Block `type` | Visual Output | Key Data Fields |
 | :--- | :--- | :--- | :--- |
 | **Strategy / 2D** | `quadrant-plot` | Continuous 2×2 X vs Y over a 10×10 desirability field (Green → Amber → Neutral → Hatched Gray) | `xLabel`, `yLabel`, `xLowGood`, `points: [{id, title, x, y, size, lead}]` |
-| **Strategy / 2D** | `scatter` | Multi-series X vs Y scatter plot + optional dashed **Pareto frontier** | `xLabel`, `yLabel`, `points: [{id, title, x, y, series, pareto, winner, dominated}]` |
-| **Strategy / 2D** | `radar` | Multi-axis spider/radar polygon comparison | `max`, `axes: [...]`, `series: [{label, values: [...], color}]` |
+| **Strategy / 2D** | `scatter` | Multi-series X vs Y scatter plot + optional dashed **Pareto frontier** (muted dominated points) | `xLabel`, `yLabel`, `points: [{id, title, x, y, series, pareto, winner, dominated, muted}]` |
+| **Strategy / 2D** | `radar` | Multi-axis spider/radar polygon comparison (supports Gray + 1 Accent `focal`/`muted`) | `max`, `axes: [...]`, `series: [{label, values: [...], focal, muted, dashed, color}]` |
 | **Strategy / 2D** | `heatmap` | Clickable X × Y color-intensity grid (`risk`, `win`, `info`, or `diverging` `-1..+1` correlation) | `scale`, `min`, `max`, `cols: [...]`, `rows: [{label, values: [...], notes}]` |
 | **Distributions** | `bell` | Gaussian normal curves (Before vs After) with `p50`/`p95`/`p99` + red SLO threshold | `unit`, `xLabel`, `slo`, `minZero`, `curves: [{label, mean, sd, color, dashed}]` |
 | **Distributions** | `boxplot` | Horizontal 5-number Box & Whisker plot (`min`, `Q1`, `median`, `Q3`, `max`) + outlier dots | `unit`, `xLabel`, `groups: [{label, min, q1, median, q3, max, outliers}]` |
 | **Distributions** | `histogram` | Binned frequency bars + smooth density envelope + optional vertical reference line | `xLabel`, `showCurve`, `refIndex`, `refLabel`, `bins: [{label, count, highlight}]` |
 | **Trends / Deltas** | `kpi` | Executive metric cards (2–4 across) with tabular headline, delta pill, and inline SVG sparkline | `items: [{id, label, value, delta, deltaTone, spark: [...], lead}]` |
-| **Trends / Deltas** | `line` | Multi-series line/area chart + optional shaded confidence band (`low`/`high`) + SLO threshold | `labels: [...]`, `area`, `band`, `threshold`, `series: [{label, values, dashed}]` |
+| **Trends / Deltas** | `line` | Multi-series line/area chart with **direct end-of-series labels** (`<= 4` series), Gray + 1 Accent (`focal`/`muted`), confidence band (`low`/`high`), and SLO line | `labels: [...]`, `directLabels`, `showLegend`, `area`, `band`, `threshold`, `series: [{label, values, focal, muted, dashed}]` |
 | **Trends / Deltas** | `slope` | Before → After dumbbell delta chart color-coded green (improved) vs red (regressed) | `beforeLabel`, `afterLabel`, `unit`, `lowerIsBetter`, `items: [{label, before, after}]` |
 | **Trends / Deltas** | `waterfall` | Additive bridge chart (`start` → `delta` steps → `total`) with dotted connectors | `unit`, `lowerIsBetter`, `items: [{label, value, kind: "start"\|"delta"\|"total"}]` |
 | **Composition** | `pareto` | Sorted bars (vital 80% highlighted) + cumulative curve + 80% guide | `items: [{label, value, lead}]` |

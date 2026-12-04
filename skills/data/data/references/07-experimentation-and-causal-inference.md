@@ -35,8 +35,28 @@ Predictive correlation does **not** answer *"What happens if we intervene?"*:
   2. **Collider Bias:** Conditioning on a *common effect* of $T$ and $Y$ (e.g., analyzing only paying customers or hospitalized patients) **creates** spurious correlation out of thin air! Never blindly control for post-treatment variables.
   3. **Reverse Causality / Selection:** Users upgrade *because* they hit a usage limit, not vice versa.
 - **Quasi-Experimental Method Selector:**
-  - **Difference-in-Differences (DiD):** Policy/feature rolled out to one region/cohort over time → **MUST test parallel pre-trends** before treatment!
-  - **Propensity Score / IPW / Matching:** Observable confounders only → **MUST verify covariate balance (SMD `< 0.1`) AND overlap/positivity** (no near-0 or near-1 propensities blowing up weights).
-  - **Regression Discontinuity (RDD):** Sharp eligibility cutoff (e.g., credit score `>= 700`) → check for manipulation/bunching right at the threshold.
-  - **Instrumental Variables (IV):** Unobserved confounding with an exogenous shock affecting $Y$ *only* through $T$ → verify instrument strength (avoid weak instruments).
+  - **Difference-in-Differences (DiD):** Policy/feature rolled out to one region/cohort over time -> **MUST test parallel pre-trends** before treatment!
+  - **Propensity Score / IPW / Matching:** Observable confounders only -> **MUST verify covariate balance (`SMD < 0.1`) AND overlap/positivity** (trim/inspect extreme propensities `< 0.05` or `> 0.95` blowing up weights).
+  - **Regression Discontinuity (RDD):** Sharp eligibility cutoff (e.g., credit score `>= 700`) -> run a **McCrary density / bunching test** right at the threshold to verify subjects cannot game eligibility.
+  - **Instrumental Variables (IV):** Unobserved confounding with an exogenous shock affecting $Y$ *only* through $T$ -> verify instrument strength (**first-stage F-statistic `> 10`**; weak instruments amplify bias).
 - Always state **untestable identifying assumptions** explicitly next to any causal estimate.
+
+## 5. Deterministic CLI Cookbook & Variance-Reduction Formulas
+
+```sh
+# 1. Mandatory SRM Gate FIRST (exit 1 on SRM fail — blocks readout)
+python3 scripts/experiment_audit.py srm --observed 50120,49100 --expected 0.5,0.5 --alpha 0.001
+
+# 2. Full A/B readout with built-in SRM gate, 95% CI, relative lift, and MDE required sample size
+python3 scripts/experiment_audit.py ab --c-n 25000 --c-conv 1250 --t-n 25040 --t-conv 1390 --mde 0.005
+
+# 3. Multi-metric / multi-segment Benjamini-Hochberg FDR + Bonferroni correction
+python3 scripts/experiment_audit.py fdr --pvals 0.001,0.012,0.038,0.049,0.22,0.61 --alpha 0.05
+```
+
+### CUPED Variance Reduction & Delta-Method Ratio Variance
+- **CUPED (Controlled-experiment Using Pre-Experiment Data):** given pre-period covariate $X_i$ (e.g., user's prior 14-day spend) and post-period metric $Y_i$, compute pooled $\hat{\theta} = \frac{\text{Cov}(Y, X)}{\text{Var}(X)}$ across both arms and analyze $Y_i^{\text{cuped}} = Y_i - \hat{\theta}(X_i - \bar{X})$. Variance shrinks by $(1 - \rho_{XY}^2)$ (often `20–50%` smaller required sample size) with zero bias when $X$ is strictly pre-randomization!
+- **Ratio Metrics (`clicks / impressions`, `revenue / orders`) Randomized by User:** aggregate numerator $N_u$ and denominator $D_u$ to the **randomization unit** (`user_id`), compute $\hat{R} = \bar{N}/\bar{D}$, and linearize per user via the Delta Method:
+  $$Z_u = N_u - \hat{R} \cdot D_u \quad\Longrightarrow\quad \text{Var}(\hat{R}) \approx \frac{\text{Var}(Z_u)}{n \cdot \bar{D}^2}$$
+  Run standard two-sample Welch t-test on $Z_u / \bar{D}$ (never treat individual clicks or pageviews as independent!).
+- **Bayesian Beta-Binomial Update (Low-Volume Conversion):** with prior $\text{Beta}(\alpha_0, \beta_0)$ (e.g., weakly informative $\alpha_0 = 1, \beta_0 = 1$), observing $k$ conversions in $n$ trials yields exact posterior $\text{Beta}(\alpha_0 + k, \beta_0 + n - k)$; estimate $P(\text{Treatment} > \text{Control})$ and expected loss via Monte Carlo draws from both posteriors.

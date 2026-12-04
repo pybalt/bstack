@@ -33,3 +33,34 @@ If offline validation looks "too good to be true" (`AUC > 0.98` on noisy human b
 | **Computer Vision (`CS231n`)** | Near-duplicate frames/crops split across train & test; shortcut learning on watermarks/backgrounds/EXIF orientation | Deduplicate embeddings/video-clips at group level before splitting; inspect Grad-CAM/error gallery for spurious background shortcuts |
 | **Graph ML (`CS224W`)** | Transductive leakage (message passing over future test edges); oversmoothing at `> 3–4` GNN layers; degree bias | Mask future/test edges strictly before message passing; benchmark simple tabular/graph-stat GBDT baseline before deep GNNs |
 | **Recommender Systems (`CS246`)** | Popularity bias; cold-start collapse; offline NDCG improves while online diversity/CTR drops | Evaluate cold-start, long-tail, and coverage slices separately; use time-ordered next-item splits (never random interaction splits) |
+
+## 5. Copy-Ready Leak-Free Pipeline & Operating Threshold Recipe
+
+```python
+# Leak-free grouped + calibrated tabular pipeline (fit ALL preprocessing inside CV folds!)
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.model_selection import StratifiedGroupKFold, cross_val_predict
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.metrics import average_precision_score, brier_score_loss
+from sklearn.linear_model import LogisticRegression
+
+pre = ColumnTransformer([
+    ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), num_cols),
+    ("cat", Pipeline([("imp", SimpleImputer(strategy="most_frequent")), ("ohe", OneHotEncoder(handle_unknown="ignore"))]), cat_cols),
+])
+pipe = Pipeline([("pre", pre), ("clf", LogisticRegression(max_iter=1000, class_weight="balanced"))])
+
+# Grouped split guarantees zero entity leakage across folds
+cv = StratifiedGroupKFold(n_splits=5)
+cal = CalibratedClassifierCV(pipe, method="isotonic", cv=cv)
+oof_probs = cross_val_predict(cal, X_train, y_train, groups=entity_ids, cv=cv, method="predict_proba")[:, 1]
+print({"pr_auc": average_precision_score(y_train, oof_probs), "brier": brier_score_loss(y_train, oof_probs)})
+```
+
+- **Expected Business Cost Optimal Decision Threshold:** once probabilities are calibrated (`ECE < 0.03`), do NOT default to `0.50`! Given false-positive cost $C_{\text{FP}}$ and false-negative cost $C_{\text{FN}}$, the Bayes-optimal operating threshold is:
+  $$t^* = \frac{C_{\text{FP}}}{C_{\text{FP}} + C_{\text{FN}}}$$
+  *(Example: if missing fraud costs \$200 and a manual review costs \$5, trigger review at $p \ge 5 / 205 \approx 0.024$, not `0.50`!)*
+- **RAG Diagnostic Separation Gate:** benchmark retrieval BEFORE editing prompts: target **Retrieval Recall@10 `>= 0.85`** and **MRR `>= 0.65`** on a 50–100 query golden set; if retrieval misses the answer chunk, prompt tuning cannot fix hallucination.

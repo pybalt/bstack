@@ -1,7 +1,7 @@
 ---
 name: visual-brief
 description: "Use when replacing dense technical walls of text (grilling trade-offs, architecture debates, system/process diagrams, change reports, proposals, or UI taste comparisons) with a self-contained interactive visual HTML artifact responsive on both desktop and mobile. Do not use for production app UI (use uiux) or short answers where 5 lines of text suffice."
-version: 1.2.0
+version: 1.3.0
 author: Leonel Baltazar Bravo
 license: MIT
 platforms: [linux, macos, windows]

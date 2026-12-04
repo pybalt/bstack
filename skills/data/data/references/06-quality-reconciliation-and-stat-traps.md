@@ -23,6 +23,49 @@ Never declare parity from `COUNT(*)` alone. Compare source vs target over identi
 3. **Tier 3 — Null & Cardinality Parity:** Per-column `null_count` and `COUNT(DISTINCT col)` delta = `0` unexpected shifts.
 4. **Tier 4 — Numeric Checksum Parity:** `SUM`, `MIN`, `MAX`, `AVG` on key measures (exact for integers/`NUMERIC`; `|delta| <= tol` for floats).
 
+```sql
+-- Copy-Ready 4-Tier Reconciliation Query (identical [start_utc, end_utc) window on both sides)
+WITH src AS (
+    SELECT order_id, customer_id, CAST(amount_cents AS BIGINT) AS amount_cents
+    FROM legacy.orders
+    WHERE event_at_utc >= TIMESTAMP :start_utc AND event_at_utc < TIMESTAMP :end_utc
+),
+tgt AS (
+    SELECT order_id, customer_id, CAST(amount_cents AS BIGINT) AS amount_cents
+    FROM silver.fct_orders
+    WHERE event_at_utc >= TIMESTAMP :start_utc AND event_at_utc < TIMESTAMP :end_utc
+)
+SELECT
+    (SELECT COUNT(*) FROM src)                                         AS src_rows,
+    (SELECT COUNT(*) FROM tgt)                                         AS tgt_rows,
+    (SELECT COUNT(*) FROM (SELECT order_id FROM src EXCEPT SELECT order_id FROM tgt) d1) AS missing_in_tgt,
+    (SELECT COUNT(*) FROM (SELECT order_id FROM tgt EXCEPT SELECT order_id FROM src) d2) AS extra_in_tgt,
+    (SELECT COUNT(*) FILTER (WHERE customer_id IS NULL) FROM src)      AS src_null_cust,
+    (SELECT COUNT(*) FILTER (WHERE customer_id IS NULL) FROM tgt)      AS tgt_null_cust,
+    (SELECT SUM(amount_cents) FROM src) - (SELECT SUM(amount_cents) FROM tgt) AS amount_cents_delta;
+```
+
+### Deterministic CLI Audit Cookbook
+```sh
+# 1. Profile a dataset + validate contract (row count, null rates, cardinality, p95, PK grain)
+python3 scripts/profile_dataset.py data/silver_orders.csv --pk order_id --contract contract.json
+
+# 2. Run 4-tier parity reconciliation between legacy and target CSV/TSV/JSONL
+python3 scripts/reconcile_datasets.py legacy.csv target.csv --pk order_id --tol 0.0
+
+# 3. Check heavy-tail & distribution drift (PSI + Median/MAD/IQR shift) — exit 1 on major drift
+python3 scripts/experiment_audit.py drift --baseline baseline.csv --current current.csv --col amount_cents
+
+# 4. Control false-alarm storms across 20+ simultaneous p-value checks (Benjamini-Hochberg FDR)
+python3 scripts/experiment_audit.py fdr --pvals 0.002,0.014,0.041,0.048,0.19,0.52 --alpha 0.05
+```
+
+| Drift Metric | Clean / Monitor | Investigate (Warn) | Hard Alert / Block |
+| :--- | :---: | :---: | :---: |
+| **PSI** *(Population Stability Index)* | `< 0.10` | `0.10 – 0.25` | `>= 0.25` *(major shift)* |
+| **Robust Median Shift** (`\|med_cur - med_base\| / MAD`) | `< 2.0` | `2.0 – 3.5` | `>= 3.5` *(heavy-tail safe)* |
+| **DLQ Quarantine Ratio** (`dlq_rows / total_rows`) | `< 0.1%` | `0.1% – 1.0%` | `> 1.0%` *(contract broken)* |
+
 ## 3. Silent Corruption SQL Triage Playbook
 
 | Symptom | Most Likely Root Cause | Fast Diagnostic |

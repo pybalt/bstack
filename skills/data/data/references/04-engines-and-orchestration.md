@@ -21,6 +21,67 @@ Pick the simplest engine matching data size — never spin up Spark for a 2 GB d
   - **Broadcast small dims:** `broadcast(dim_df)` for dims `< 50–100 MB` to skip network shuffles.
   - **Defeat key skew & driver OOMs:** Split/filter skewed keys (`NULL`, `'unknown'`) or salt join keys (`concat(key, '_', floor(rand()*16))`); never call `.collect()` / `.toPandas()` without `.limit(N)` or pre-aggregation.
 
+### Copy-Ready Engine Idioms
+
+```sql
+-- dbt Incremental Model (BigQuery / Snowflake / Iceberg): partition-pruned lookback + deterministic dedup
+{{ config(
+    materialized='incremental',
+    incremental_strategy='insert_overwrite',
+    partition_by={'field': 'event_date', 'data_type': 'date'},
+    cluster_by=['tenant_id', 'event_type'],
+    on_schema_change='fail'
+) }}
+SELECT event_id, tenant_id, event_type, DATE(event_at_utc) AS event_date, amount_cents
+FROM {{ ref('stg_events') }}
+{% if is_incremental() %}
+WHERE DATE(event_at_utc) >= DATE_SUB(_dbt_max_partition, INTERVAL 3 DAY)
+{% endif %}
+QUALIFY ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY updated_at_utc DESC) = 1
+```
+
+```python
+# Polars Lazy API: streaming projection + predicate pushdown (bounded RAM, zero Python row loops)
+import polars as pl
+
+(
+    pl.scan_parquet("data/bronze/events/dt=*/part-*.parquet", hive_partitioning=True)
+    .filter(pl.col("event_date").is_between(pl.date(2026, 5, 1), pl.date(2026, 5, 7)))
+    .group_by(["tenant_id", "event_date"])
+    .agg(
+        pl.col("amount_cents").sum().alias("gross_cents"),
+        pl.col("user_id").n_unique().alias("active_users"),
+    )
+    .sink_parquet("data/gold/daily_tenant_metrics.parquet")
+)
+```
+
+```sql
+-- DuckDB bounded-memory out-of-core Parquet aggregation (CI / local WAP dry-run)
+SET memory_limit = '4GB';
+SET temp_directory = '/tmp/duckdb_spill';
+COPY (
+    SELECT tenant_id, DATE_TRUNC('day', event_at_utc) AS event_day, SUM(amount_cents) AS gross_cents
+    FROM read_parquet('bronze/events/dt=*/*.parquet', hive_partitioning = true)
+    WHERE dt >= '2026-05-01' AND dt < '2026-05-08'
+    GROUP BY 1, 2
+) TO 'gold/daily_tenant_metrics.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);
+```
+
+```python
+# PySpark: AQE + skew handling + broadcast small dim (NEVER row-wise Python UDFs!)
+from pyspark.sql import functions as F
+
+spark.conf.set("spark.sql.adaptive.enabled", "true")
+spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
+spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
+
+joined = (
+    fact_df.filter(F.col("event_date") == run_date)
+    .join(F.broadcast(dim_small_df.select("plan_id", "plan_tier")), on="plan_id", how="left")
+)
+```
+
 ## 3. Orchestrator Idioms & DAG Hygiene
 
 | Orchestrator | Mental Model | Production Rules |

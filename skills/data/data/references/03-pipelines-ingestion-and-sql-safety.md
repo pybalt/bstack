@@ -45,4 +45,54 @@ Before executing `DROP TABLE/VIEW/SCHEMA/DATABASE`, `TRUNCATE`, or `DELETE`/`UPD
 | Self-join for latest-row-per-entity | Doubles scan bytes & shuffle cost | `QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) = 1` |
 | Unbounded `CROSS JOIN` | Cartesian `N × M` explosion | Bind explicit `ON` keys or pre-filter tiny date spines |
 
-**Anti-Fanout Join Rule:** Before every `JOIN`, state cardinality (`1:1`, `N:1`, `1:N`, `M:N`). For `1:N` lookups (e.g., `orders → discounts`), **pre-aggregate the right-hand CTE to the left-hand grain** (`GROUP BY order_id`) BEFORE joining, and assert `post_join_rows == driving_rows` in staging.
+**Anti-Fanout Join Rule:** Before every `JOIN`, state cardinality (`1:1`, `N:1`, `1:N`, `M:N`). For `1:N` lookups (e.g., `orders -> discounts`), **pre-aggregate the right-hand CTE to the left-hand grain** (`GROUP BY order_id`) BEFORE joining, and assert `post_join_rows == driving_rows` in staging.
+
+## 6. Copy-Ready Production SQL Idioms
+
+### Deterministic Idempotent `MERGE` (Deduplicated + Partition-Pruned `ON`)
+```sql
+MERGE INTO silver.fct_orders AS tgt
+USING (
+    -- Deduplicate at-least-once bronze rows BEFORE merging
+    SELECT order_id, customer_id, status, amount_cents, event_at_utc, updated_at_utc
+    FROM bronze.raw_orders
+    WHERE event_at_utc >= TIMESTAMP :window_start_utc
+      AND event_at_utc <  TIMESTAMP :window_end_utc
+    QUALIFY ROW_NUMBER() OVER (
+        PARTITION BY order_id
+        ORDER BY updated_at_utc DESC, _ingested_at_utc DESC
+    ) = 1
+) AS src
+ON  tgt.order_id = src.order_id
+-- CRITICAL: partition predicate inside ON so target scans only affected partitions
+AND tgt.event_at_utc >= TIMESTAMP :window_start_utc
+AND tgt.event_at_utc <  TIMESTAMP :window_end_utc
+WHEN MATCHED AND src.updated_at_utc >= tgt.updated_at_utc THEN
+    UPDATE SET status = src.status, amount_cents = src.amount_cents, updated_at_utc = src.updated_at_utc
+WHEN NOT MATCHED THEN
+    INSERT (order_id, customer_id, status, amount_cents, event_at_utc, updated_at_utc)
+    VALUES (src.order_id, src.customer_id, src.status, src.amount_cents, src.event_at_utc, src.updated_at_utc);
+```
+
+### Anti-Fanout `1:N` Join & Null-Safe Anti-Join (`NOT EXISTS`)
+```sql
+WITH discounts_by_order AS (
+    -- Collapse 1:N discounts to order grain BEFORE joining
+    SELECT order_id, SUM(discount_cents) AS total_discount_cents, COUNT(*) AS discount_count
+    FROM silver.order_discounts
+    GROUP BY order_id
+)
+SELECT
+    o.order_id,
+    o.gross_cents - COALESCE(d.total_discount_cents, 0) AS net_cents
+FROM silver.fct_orders AS o
+LEFT JOIN discounts_by_order AS d
+    ON o.order_id = d.order_id
+WHERE o.event_at_utc >= TIMESTAMP :window_start_utc
+  AND o.event_at_utc <  TIMESTAMP :window_end_utc
+  -- Null-safe exclusion (NEVER use NOT IN when subquery can emit NULL!)
+  AND NOT EXISTS (
+      SELECT 1 FROM silver.test_accounts AS t
+      WHERE t.customer_id = o.customer_id
+  );
+```

@@ -8,6 +8,24 @@ Distilled from real distributed data failures (`MIT 6.5840`, `CMU 15-440`, `CMU 
 - **Zombie Workers & Fencing Tokens (`MIT 6.5840` / `Raft` / `ZooKeeper`):** A worker holding a lock/lease can freeze (GC pause, VM stall) while a new leader takes over; when the frozen worker wakes up, it overwrites fresh data. Fix: attach a **monotonically increasing fencing token** (epoch/term) from the lock service and make the **storage layer reject any write with `token < last_seen_token`**.
 - **Transactional Outbox Pattern:** Never do `COMMIT DB` followed by `kafka.produce()` as two separate non-atomic calls — a crash between them silently drops events forever. Write the event into an `outbox` table inside the same DB transaction and tail it via CDC or a relay worker.
 
+```sql
+-- Transactional Outbox + Fencing Token Guard (atomic commit, rejects stale zombie workers)
+BEGIN;
+    -- 1. Reject writes from a paused zombie worker carrying an older lease epoch
+    UPDATE accounts
+    SET balance_cents = balance_cents - :debit_cents,
+        last_fence_token = :fence_token
+    WHERE account_id = :account_id
+      AND last_fence_token < :fence_token
+      AND balance_cents >= :debit_cents;
+    -- Application MUST assert rowcount == 1; abort otherwise!
+
+    -- 2. Emit domain event inside the SAME ACID transaction (tailed by Debezium/relay)
+    INSERT INTO outbox_events (event_id, aggregate_id, event_type, payload, created_at_utc)
+    VALUES (:idempotency_key, :account_id, 'AccountDebited', :json_payload, NOW());
+COMMIT;
+```
+
 ## 2. Time, Clock Skew & Streaming Watermarks
 
 - **Wall Clocks Lie (`CMU 15-440` / `Spanner`):** NTP adjustments jump wall clocks (`System.currentTimeMillis` / `NOW()`) forward AND backward across nodes. Never use wall-clock timestamps across machines to resolve write order ("Last-Write-Wins" silently drops newer writes on slightly slower clocks!); use **monotonic clocks** for durations and **logical clocks / sequence numbers / HLC** for ordering.
@@ -35,6 +53,20 @@ When exact `COUNT(DISTINCT)`, `GROUP BY`, quantiles, or `N × N` comparisons exh
 | Near-duplicate detection / Entity Resolution on millions of docs/records | **MinHash + LSH** | Finds high-Jaccard/cosine pairs in ~$O(N)$ instead of $O(N^2)$ |
 | Distributed streaming percentiles (`p50`, `p95`, `p99`) | **T-Digest / DDSketch** | Mergeable across workers with tight relative accuracy specifically at extreme tails (`p99`/`p99.9`) |
 | Uniform random sample from an unknown-length stream | **Reservoir Sampling** | Exact uniform sample of size $k$ in single pass with $O(k)$ memory |
+
+```sql
+-- Mergeable HyperLogLog Rollup (BigQuery): compute daily sketches once, merge cleanly into WAU/MAU!
+-- Step 1 (Daily Gold table): store compact ~12 KB sketch per day & segment
+SELECT event_date, country, HLL_COUNT.INIT(user_id) AS user_hll_sketch
+FROM silver.fct_events
+GROUP BY 1, 2;
+
+-- Step 2 (Exact-grain rollup to 28-day MAU without re-scanning raw events or double-counting!)
+SELECT country, HLL_COUNT.MERGE(user_hll_sketch) AS approx_mau_28d
+FROM gold.daily_user_sketches
+WHERE event_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 28 DAY)
+GROUP BY 1;
+```
 
 ## 5. Analytical Join & Execution Physics (`CMU 15-721`)
 

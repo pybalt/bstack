@@ -1,13 +1,13 @@
 ---
 name: uiux
 description: "Use when designing, building, auditing, or animating UI/UX. Unified router with progressive disclosure across visual direction, motion, prototyping, mobile QA, and anti-slop. Skip for backend-only changes."
-version: 1.2.0
+version: 1.3.0
 author: Leonel Baltazar Bravo
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
-    tags: [ui, ux, design, cognitive-load, apca, dashboards, motion, animation, mobile, prototyping, anti-slop, design-tokens]
+    tags: [ui, ux, design, cognitive-load, apca, dashboards, forms, microcopy, motion, animation, mobile, prototyping, anti-slop, design-tokens]
     related_skills: [grill, odd-build, visual-brief, qa-verify]
 ---
 
@@ -31,8 +31,9 @@ Load **ONLY the 1–2 `references/*.md` files** matching the active row — neve
 | **Capture user's taste (`/learn-taste`)** | `references/04-design-tokens-and-taste.md` (Part 3 — explicit invocation only) | — |
 | **Choose frontend library or Sonner** | `references/05-ui-libraries-and-sonner.md` | — |
 | **Anti-slop cleanup / copy & chart audit** | `references/06-anti-slop-audit.md` | `scripts/audit_ui.py` |
-| **Cognitive load diagnosis / redesign (`5 Layers`, `cog/*` traps)** | `references/18-cognitive-load-and-traps.md` | `scripts/audit_cdp.mjs` |
+| **Cognitive load diagnosis / redesign (`5 Layers`, `cog/*` traps, MAYA)** | `references/18-cognitive-load-and-traps.md` | `scripts/audit_cdp.mjs` |
 | **Dashboards, KPIs, charts & data tables (Knaflic / Gray + 1 Accent)** | `references/19-dashboards-and-tables.md` | — |
+| **Forms, onboarding, empty states, interactions, AI-hybrid UX & UI copy (`unslop`)** | `references/20-interactions-flows-and-copy.md` | — |
 | **Rendered browser audit (APCA contrast, touch targets, line measure)** | `references/17-rendered-audit-probe.md` | `scripts/audit_cdp.mjs` |
 | **Mobile web feel / responsive QA** | `references/07-mobile-native-and-qa.md` | — |
 | **Stress-test UI with worst-case data** | `references/08-stress-test-ui.md` | — |

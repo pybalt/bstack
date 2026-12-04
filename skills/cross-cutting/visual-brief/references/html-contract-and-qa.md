@@ -26,7 +26,7 @@ Every `visual-brief` HTML file must work identically when opened directly in any
 Verify before delivering the artifact (programmatically via headless Chrome/Playwright if available, or by inspecting rendered views):
 
 - [ ] Valid standalone `<!doctype html>` + viewport tag + zero console/JS errors.
-- [ ] Light and dark themes pass WCAG contrast (`>= 4.5:1` for text, `>= 3:1` for strokes/controls).
-- [ ] Zero overlapping cards, labels, or clipped text at both desktop (`1280×800`) and mobile (`390×844`) viewports.
+- [ ] Light and dark themes pass **both** WCAG 2.1 AA (`scripts/validate_brief.py`: `>= 4.5:1` text, `>= 3:1` strokes/controls) AND APCA perceptual legibility (`uiux/scripts/audit_cdp.mjs`: `|Lc| >= 75` on `< 14px` text & badges, `>= Lc 15` container borders, `>= 12px` minimum text floor).
+- [ ] Zero overlapping cards, labels, or clipped text at both desktop (`1440px`) and mobile (`390px`) viewports, with callout prose bounded to `<= 72ch` and mobile controls `>= 44×44px`.
 - [ ] Every interactive control (tabs, cards/nodes, Show details, Open decisions drawer, theme toggle, slide nav) works cleanly with zero console errors.
 - [ ] Copy respects 3-level disclosure (no walls of text visible upfront).

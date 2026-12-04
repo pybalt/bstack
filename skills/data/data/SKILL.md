@@ -1,7 +1,7 @@
 ---
 name: data
 description: "Use when making data architecture and database choices (row vs columnar, OLTP vs OLAP vs NoSQL/Vector/Lakehouse, throughput optimization), designing schemas/grains/SCD/data contracts, building idempotent pipelines/DAGs/SQL (dbt, Dataform, DuckDB, Polars, Spark, Airflow, Dagster), solving distributed data/streaming/sketch scale edges, managing cloud/AI FinOps, dialect migrations, multi-tenant data security or incident rollbacks, auditing data quality or business metrics/cohorts, engineering unstructured/RAG data pipelines, designing A/B tests and causal analyses, or building/evaluating/deploying ML, optimization, and MLOps systems. Unified router with strict progressive disclosure. Skip for simple CRUD backend features without analytical/scale/data-contract impact (use odd-build) or pure UI/UX (use uiux)."
-version: 2.1.0
+version: 2.2.0
 author: Leonel Baltazar Bravo
 license: MIT
 platforms: [linux, macos, windows]
