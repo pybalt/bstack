@@ -1,16 +1,17 @@
 ﻿name: bstack
-version: 0.9.0
+version: 1.0.0
 author: Leonel Baltazar Bravo
 description: >
   Personal agentic development skill stack organized by workflow stage:
-  environment, onboarding, planning, building (ODD), delegation, debugging,
-  review & QA (RDD), unified data architecture/engineering/science, and cross-cutting tools.
+  environment, onboarding, planning, building (ODD, UI/UX, Backend, AI Engineering),
+  delegation, debugging, review & QA (RDD), shipping & SRE ops, unified data
+  architecture/engineering/science, and cross-cutting tools (Security & PQC, Visual Briefs, Evolve).
 license: MIT
 
 layers:
   - id: environment
     title: Environment
-    blurb: "DevEX, Organizational Knowledge MCP, persistent memory (Engram), deployments, private VMs, terminal proxies, versioning, and harnesses."
+    blurb: "DevEX, Organizational Knowledge MCP, persistent memory (Engram), deployments, private VMs (OpenSSH 10.0+ PQC KEX), terminal proxies, versioning, and harnesses."
     skills:
       - environment
 
@@ -29,10 +30,12 @@ layers:
 
   - id: build
     title: Build
-    blurb: "Organic-Driven Development (ODD) execution with out-of-the-box observability/security and unified UI/UX."
+    blurb: "Organic-Driven Development (ODD) execution, unified UI/UX, production backend systems (PostgreSQL zero-downtime DDL, OpenAPI 3.1/RFC 9457, resilience, AuthZ), and AI engineering (eval science, context/KV-cache physics, ACI tools, bounded agents)."
     skills:
       - odd-build
       - uiux
+      - backend
+      - ai-engineering
 
   - id: delegate
     title: Delegate
@@ -48,10 +51,16 @@ layers:
 
   - id: review
     title: Review & QA
-    blurb: "Receipt-Driven Development (RDD): cross-model adversarial review, live behavioral QA, and fingerprint-bound receipts."
+    blurb: "Receipt-Driven Development (RDD): cross-model adversarial review (with PQC & agentic security checks), live behavioral QA, and fingerprint-bound receipts."
     skills:
       - adversarial-review
       - qa-verify
+
+  - id: ship
+    title: Ship & Ops
+    blurb: "Production release preflight, progressive rings, DORA stability guards, SLOs/MWMBR error-budget gates, high-cardinality observability, feature flags/kill switches, incident command, and blameless postmortems."
+    skills:
+      - ship-ops
 
   - id: data
     title: Data Architecture, Engineering & Science
@@ -61,7 +70,8 @@ layers:
 
   - id: cross-cutting
     title: Cross-Cutting
-    blurb: "Cognitive-load-reducing interactive visual briefs (desktop + mobile) and multi-family evolutionary optimization."
+    blurb: "Post-quantum cryptography (NIST IR 8547 / CNSA 2.0 / RFC 10024 / CycloneDX 1.6 CBOM) & OWASP ASVS 5.0 / Agentic security, cognitive-load-reducing interactive visual briefs, and multi-family evolutionary optimization."
     skills:
+      - security
       - visual-brief
       - evolve

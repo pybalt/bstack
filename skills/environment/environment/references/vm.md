@@ -22,6 +22,7 @@ Treat agents on a real VM as an **untrusted execution layer**:
   - Use **Subnet Routers** (`--advertise-routes=...` + `--stateful-filtering`) only for legacy VPC/LAN targets unable to run Tailscale, locked down by ACLs.
   - Docs: [Tailscale SSH](https://tailscale.com/docs/features/tailscale-ssh) · [ACLs](https://tailscale.com/docs/features/access-control/acls) · [Tags](https://tailscale.com/docs/features/tags) · [Subnet Routers](https://tailscale.com/docs/features/subnet-routers)
 - **Federated identity:** Prefer OS Login / Tailscale identity / SSM; block project-wide static SSH keys.
+- **Post-quantum SSH KEX hygiene (OpenSSH 10.0+):** Require hybrid post-quantum key exchange (`mlkem768x25519-sha256` default in OpenSSH 10.0+) and **never disable** OpenSSH 10.1's `WarnWeakCrypto` warning; upgrade servers/bastions still negotiating classical-only `curve25519-sha256` or `ecdh-sha2-*` against Harvest-Now-Decrypt-Later risk (see `security` skill for full NIST IR 8547 / CNSA 2.0 timelines).
 - **Persistent `/srv` vs ephemeral boot disk:** Store worktrees, bus/mailboxes, skills, and role memory on a separate data disk so OS rebuilds preserve state.
 - **1 OS user per role, zero general `sudo`:** Enforce boundaries via UID/GID ownership (`0700`/`0750`) and single-command `sudoers.d` rules only where strictly required.
 

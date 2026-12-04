@@ -1,0 +1,57 @@
+# Feature Flags & Tombstoned Identifiers Registry
+# Validated deterministically by: python3 scripts/release_preflight.py --flags-file assets/feature-flags-registry.yaml --today 2026-12-04
+#
+# Toggle Types & Max TTLs:
+#   release    : 14-30 days  (expires_at + cleanup_ticket required; fail CI on expiry)
+#   experiment : 30-60 days  (expires_at + cleanup_ticket required; fail CI on expiry)
+#   ops        : permanent or 90 days (kill switch; MUST NOT depend on failing DB/auth)
+#   permission : product lifecycle (long-lived entitlement; prefer authz store)
+
+flags:
+  - name: checkout_v2_read_cutover
+    type: release
+    owner: payments-platform
+    created_at: 2026-12-01
+    expires_at: 2026-12-24
+    cleanup_ticket: REL-4102
+    fallback: false
+    description: "Expand-Contract Phase 4 read cutover to v2 ledger columns (24-72h soak)."
+
+  - name: search_ranker_semantic_v3
+    type: experiment
+    owner: search-relevance
+    created_at: 2026-12-01
+    expires_at: 2027-01-15
+    cleanup_ticket: EXP-1890
+    fallback: false
+    description: "Per-user hashed A/B cohort for semantic reranker v3."
+
+  - name: kill_switch_noncritical_recommendations
+    type: ops
+    owner: core-sre
+    created_at: 2026-06-15
+    expires_at: null
+    cleanup_ticket: null
+    fallback: true
+    description: "Static LKG-cached kill switch to shed recommendation calls during load spikes."
+
+  - name: enterprise_audit_log_export
+    type: permission
+    owner: identity-entitlements
+    created_at: 2025-03-10
+    expires_at: null
+    cleanup_ticket: null
+    fallback: false
+    description: "Tiered enterprise plan entitlement mirrored from authz store."
+
+# Append-only tombstone log (Knight Capital Invariant: NEVER reuse a retired flag identifier)
+tombstoned:
+  - name: legacy_power_peg_router
+    retired_at: 2024-08-19
+    reason: "Decommissioned legacy order router; dead branch deleted."
+  - name: checkout_v1_dual_write
+    retired_at: 2026-05-12
+    reason: "Completed Expand-Contract rollout and dropped legacy columns."
+  - name: promo_banner_holiday_2025
+    retired_at: 2026-01-08
+    reason: "Expired seasonal release toggle purged post-campaign."

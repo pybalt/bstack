@@ -387,7 +387,7 @@ def main() -> int:
     p_srm.add_argument("--alpha", type=float, default=0.001, help="SRM significance threshold (default: 0.001).")
     p_srm.set_defaults(func=cmd_srm)
 
-    p_ab = sub.add_parser("ab", help="Two-proportion A/B test with SRM gate, 95% CI, and MDE power check.")
+    p_ab = sub.add_parser("ab", help="Two-proportion A/B test with SRM gate, 95%% CI, and MDE power check.")
     p_ab.add_argument("--c-n", type=int, required=True)
     p_ab.add_argument("--c-conv", type=int, required=True)
     p_ab.add_argument("--t-n", type=int, required=True)

@@ -9,7 +9,7 @@ Adopt a *red-team* mindset: assume a subtle bug, security flaw, or unnecessary a
 | Lens | Red-Team Attack Questions |
 | :--- | :--- |
 | **1. Correctness & Spec** | Does every acceptance criterion map to real code? What breaks on `null`/empty/unicode/max-size/duplicate/retry/out-of-order inputs? Did the diff alter behavior outside stated scope? Are docs/specs reconciled? |
-| **2. Security & Privacy** | Can an untrusted caller spoof identity, bypass authz, escalate privilege, inject SQL/shell/HTML/prompt text, or exhaust resources (missing bounds/timeouts)? Are any secrets, tokens, or PII written to logs, errors, client bundles, or git? |
+| **2. Security & Privacy** | Can an untrusted caller spoof identity, bypass authz, escalate privilege, inject SQL/shell/HTML/prompt text, or exhaust resources (missing bounds/timeouts)? Are any secrets, tokens, or PII written to logs, errors, client bundles, or git? Does the diff introduce Shor-vulnerable / non-crypto-agile primitives (`RSA`/`ECDSA`/`Ed25519` without PQC hybrid plan or fixed-length sig buffers), unpinned CI actions (`@v1` instead of 40-char SHA), or unguarded OWASP Agentic (`ASI01`–`ASI10`) trust boundaries? |
 | **3. Simplicity & Zero-Debt (*Simplify*)** | Is there premature abstraction, wrapper bloat, duplicated logic, dead code, or a complex pattern where a simpler standard primitive works? Does the change leave hidden coupling or TODO debt? |
 | **4. Observability & Failure Modes** | If an external dependency times out or returns garbage, does it fail closed with actionable structured logs (`correlation_id`, cause) and increment error metrics — or fail silently? |
 
