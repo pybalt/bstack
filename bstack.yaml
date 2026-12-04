@@ -1,10 +1,10 @@
 name: bstack
-version: 0.7.0
+version: 0.8.0
 author: Leonel Baltazar Bravo
 description: >
   Personal agentic development skill stack organized by workflow stage:
   environment, onboarding, planning, building (ODD), delegation, debugging,
-  review & QA (RDD), data engineering & pipelines, and cross-cutting tools.
+  review & QA (RDD), unified data architecture/engineering/science, and cross-cutting tools.
 license: MIT
 
 layers:
@@ -54,12 +54,10 @@ layers:
       - qa-verify
 
   - id: data
-    title: Data Engineering
-    blurb: "Engine-agnostic data modeling & contracts, idempotent pipelines/orchestration (SQL, dbt/Dataform, DuckDB/Polars/Spark, Airflow/Dagster), and data quality/reconciliation."
+    title: Data Architecture, Engineering & Science
+    blurb: "Unified progressive-disclosure data router covering storage/DB selection & throughput physics, modeling & contracts, idempotent pipelines/orchestration, distributed systems & sketches, data quality/reconciliation, FinOps/migrations/multi-tenant security, business metrics & RAG data pipelines, A/B experimentation & causality, ML leakage guards, optimization, and MLOps."
     skills:
-      - data-modeling
-      - data-pipelines
-      - data-quality
+      - data
 
   - id: cross-cutting
     title: Cross-Cutting

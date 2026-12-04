@@ -31,7 +31,13 @@ Encode strategic desirability directly into the four quadrants so priority reads
 | **Fill-ins** *(Low Impact · High Feasibility)* | `fill` | Quiet neutral surface (`--zone`), low prominence | `Optional` |
 | **Money Pits** *(Low Impact · High Effort)* | `cut` | Muted gray surface with diagonal SVG hatch + strikethrough titles | `Avoid` |
 
-## 4. Chat-First Decision Flow (Zero Copy-Paste Friction)
+## 4. Chart Attention Discipline (*Gray + 1 Accent* & Unanchored Figures)
+
+- **Default comparison series to calm gray (`--ctl`), spend 1 accent on the focal conclusion/winner:** in `line`, `scatter`, `radar`, and `pareto` charts, keep historical/dominated series muted and highlight only the winning or breaching series with primary accent color and direct vertex/end labels (*Similarity*).
+- **Anchor every figure:** pair `%` deltas with absolutes (`-48% · 248ms → 128ms`) and include scope/unit context so exported screenshots stand alone (`cog/unanchored-figure`).
+- **Maintain APCA + WCAG legibility:** verify light and dark renders with `scripts/validate_brief.py` (WCAG) and optionally `uiux/scripts/audit_cdp.mjs` (APCA `Lc >= 75` for small labels, `>= 44px` mobile hit areas).
+
+## 5. Chat-First Decision Flow (Zero Copy-Paste Friction)
 
 1. Attach open items (`open`) to relevant nodes/cards AND expose an **"Open decisions"** summary drawer in the header showing each question + options (with the recommended option highlighted) so the user can inspect context visually.
 2. Never put form radios or "Copy responses" buttons inside the HTML — **ask the actual decision in the main agent chat** (`ask_question` / `AskUserQuestion` / direct prompt) right alongside the artifact link so the user explores the visual brief and clicks/replies once in chat.

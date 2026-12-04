@@ -1,13 +1,13 @@
 ---
 name: uiux
 description: "Use when designing, building, auditing, or animating UI/UX. Unified router with progressive disclosure across visual direction, motion, prototyping, mobile QA, and anti-slop. Skip for backend-only changes."
-version: 1.1.0
+version: 1.2.0
 author: Leonel Baltazar Bravo
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
-    tags: [ui, ux, design, motion, animation, mobile, prototyping, anti-slop, design-tokens]
+    tags: [ui, ux, design, cognitive-load, apca, dashboards, motion, animation, mobile, prototyping, anti-slop, design-tokens]
     related_skills: [grill, odd-build, visual-brief, qa-verify]
 ---
 
@@ -31,6 +31,9 @@ Load **ONLY the 1–2 `references/*.md` files** matching the active row — neve
 | **Capture user's taste (`/learn-taste`)** | `references/04-design-tokens-and-taste.md` (Part 3 — explicit invocation only) | — |
 | **Choose frontend library or Sonner** | `references/05-ui-libraries-and-sonner.md` | — |
 | **Anti-slop cleanup / copy & chart audit** | `references/06-anti-slop-audit.md` | `scripts/audit_ui.py` |
+| **Cognitive load diagnosis / redesign (`5 Layers`, `cog/*` traps)** | `references/18-cognitive-load-and-traps.md` | `scripts/audit_cdp.mjs` |
+| **Dashboards, KPIs, charts & data tables (Knaflic / Gray + 1 Accent)** | `references/19-dashboards-and-tables.md` | — |
+| **Rendered browser audit (APCA contrast, touch targets, line measure)** | `references/17-rendered-audit-probe.md` | `scripts/audit_cdp.mjs` |
 | **Mobile web feel / responsive QA** | `references/07-mobile-native-and-qa.md` | — |
 | **Stress-test UI with worst-case data** | `references/08-stress-test-ui.md` | — |
 | **Build web animation / gesture / fix jank** | `references/10-motion-principles.md`, `references/11-motion-web-recipes.md` | — |
@@ -80,7 +83,7 @@ Section 3 overrides `MOTION_INTENSITY` and `DESIGN_VARIANCE`. Exceptions require
 | Universal fade-ups, `transition: all`, floating cards, `hover:scale-*`, `animate-bounce` | Causal, bounded motion; `transition-colors 150ms ease-out` for simple hover |
 
 **Mode boundary (IF / THEN):**
-- **IF Create / Redesign:** Never invent ungrounded metrics/claims; `500–700` heading weights and expressive scales are valid when matched to direction.
+- **IF Create / Redesign:** Never invent ungrounded metrics/claims; `500–700` heading weights and expressive scales are valid when matched to direction. Diagnose friction bottom-up across the **5 Layers** (`Content → Structure → Form & Interaction → Visual language → Polish`) and preserve an existing product's closed Visual language unless explicitly opened (`references/18-cognitive-load-and-traps.md`).
 - **IF Anti-Slop Cleanup (`U1–U20`):** Touch only visible copy & decoration (plus `U15` chart scaffolding and `U17–U20` surface polish); keep layout intact, cap product UI weights at `500/600` (`U19`), and **never delete existing unverifiable claims** — list them as pending tasks.
 
 ## 4. Core Motion & UX Invariants
@@ -98,3 +101,4 @@ Never average independent checks into one score, and never approve visual or tem
 - [ ] **Brief Fidelity:** Visual direction, hierarchy, and explicit requirements verified in rendered viewport (`320–430px` mobile, desktop, and `B±1` boundaries).
 - [ ] **Temporal Impact (when motion requested):** Full cycle observed at normal speed; if playback could not be observed, report status as `pending`.
 - [ ] **Static Hygiene:** `scripts/audit_ui.py` run on modified UI files (`DP001–DP003`), distinguishing real-device tests from browser emulation.
+- [ ] **Rendered Probe (audits, redesigns & new views):** Run `node scripts/audit_cdp.mjs <url-or-file> --widths 390,1440` (`references/17-rendered-audit-probe.md`) to measure APCA `Lc` contrast, `elementFromPoint` touch targets (`>= 44px`), prose measure, overflow, and `maxCardDepth`; filter inline prose links before citing counts and inspect clean PNG renders visually.

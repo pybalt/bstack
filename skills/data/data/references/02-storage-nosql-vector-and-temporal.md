@@ -1,0 +1,27 @@
+# Engine Storage Physics, NoSQL, Vector/Spatial, Graph & Temporal Edges
+
+## 1. Warehouse & Table-Format Storage Physics
+
+- **BigQuery (Serverless Columnar):** Partition tables `> 1 GB` by `DATE`/`TIMESTAMP` and set `OPTIONS(require_partition_filter = true)` on tables `> 50 GB`. Cluster up to **4 columns** ordered by **dominant filter → join key → GROUP BY**. Use `STRUCT`/`ARRAY` for tightly coupled 1:N children to avoid shuffle joins. Always store money as `NUMERIC`/`BIGNUMERIC` or integer cents (`INT64`) — **never `FLOAT64`**.
+- **Snowflake (Micro-Partitions 50–500 MB):** Auto-prunes on natural time-order inserts. Skip manual `CLUSTER BY` under `1 TB` (background reclustering burns credits); on multi-TB tables with high overlap (`SYSTEM$CLUSTERING_INFORMATION`), order keys **low-to-high cardinality**. Use zero-copy `CLONE` for WAP staging; reserve Search Optimization for selective point lookups.
+- **PostgreSQL & Oracle (Row-Store OLTP):** Declarative `PARTITION BY RANGE (event_at_utc)` on append-heavy tables `> 50–100M` rows for instant `DETACH`/`DROP` without VACUUM storms. Composite B-Tree order = **Equality predicates first, Range predicate last** + `INCLUDE (...)` for index-only scans. Use **BRIN** (Postgres) for physically ordered append timestamps (`~1000×` smaller than B-Tree), **GIN** for `JSONB`/arrays, and Oracle Bitmap indexes **only** on low-cardinality read-mostly DW tables (never high-concurrency OLTP!). Tune `autovacuum` to curb MVCC bloat on heavy `UPDATE` tables.
+- **Open Table Formats — Iceberg & Delta Lake:** Use Iceberg hidden partitioning (`days(ts)`, `bucket(16, tenant_id)`). Compact streaming small files into **128–512 MB Parquet files** (`rewrite_data_files` / `OPTIMIZE`), apply Z-Order or Liquid Clustering on top 2–3 filter keys, and schedule `expire_snapshots` / `VACUUM` respecting time-travel windows (7–14 days).
+- **Columnar Compression & Zone-Map Collapse (`CMU 15-721`):** Sorting Parquet/ClickHouse/Snowflake by random UUIDs destroys RLE/dictionary compression and widens every row-group's min/max zone map so predicate pushdown skips `0%` of files. Sort by `(low_cardinality_partition/tenant, event_time)`.
+
+## 2. Relational Edge Cases Frequently Missed
+
+- **`NULL != NULL` in SQL `UNIQUE` Constraints:** In standard SQL (and default Postgres `< 15`), `(tenant_id, external_ref)` allows **unlimited duplicate rows** where `external_ref IS NULL`! Fix with Postgres `UNIQUE NULLS NOT DISTINCT`, a partial unique index, or sentinel canonicalization before uniqueness checks.
+- **Bitemporal Modeling (`valid_time` vs `transaction_time`):** Healthcare claims, payroll, and finance receive **retro-dated corrections** (*"on May 10 we learned the April 2 policy expired on April 1"*). Standard SCD2 overwrites knowledge history; when auditability requires reproducing *"what did we know on April 5 about April 2?"*, store BOTH `[valid_from_utc, valid_to_utc)` (business truth) AND `[recorded_from_utc, recorded_to_utc)` (system knowledge).
+- **Lossy Denormalization:** Never collapse `M:N` bridge tables into comma-separated strings or un-aggregated joins; verify functional dependencies so updating one dimension attribute cannot leave half-updated copies.
+
+## 3. NoSQL / Semi-Structured Document Traps (`Berkeley Data 101`)
+
+- **Embedding vs Referencing:** Embed sub-documents ONLY when the child set is **strictly bounded** (e.g., 1–20 line items on an order) and always read together. **Unbounded array growth** (appending user activity logs or comments into 1 document) triggers document relocation, write amplification, and crashes the `16 MB` MongoDB doc cap / Postgres TOAST threshold.
+- **Schema-on-Read Drift:** Missing fields, mixed types (`"100"` vs `100`), and renamed nested keys pass ingestion silently and break downstream aggregations. Enforce JSON Schema validation at write boundaries or cast explicitly in Silver with DLQ fallback.
+
+## 4. Vector, Spatial & Graph / Entity-Resolution Edges (`Berkeley CS186`, `CS224W`, `Data 101`)
+
+- **Vector ANN Pre-Filter vs Post-Filter Cliff:** Approximate Nearest Neighbor indexes (**HNSW / IVF**) ignore SQL `WHERE` predicates during graph search when **post-filtering** is used: asking for `top_k = 10` filtered by `tenant_id = 'rare_corp'` (1% selectivity) often returns **0–2 rows** instead of 10! Enforce **iterative/pre-filtered ANN** (or partition indexes by tenant/category) and measure **recall@k vs exact scan** on filtered slices, not just unfiltered benchmarks.
+- **Spatial Indexing Boundary Traps:** R-Trees, Geohash, and **H3** discrete grids split nearby points across cell borders. Never query only the point's own H3 cell — always expand to the **k-ring neighborhood** (`gridDisk`) before computing exact great-circle/Haversine distance.
+- **Entity Resolution (Deduplication Across Sources):** Exact `O(N²)` pairwise matching collapses past ~50k entities — use **blocking keys** (normalized zip/domain/prefix or **MinHash/LSH**). Treat **false merges** as far more destructive than false splits (splitting an over-merged customer/patient destroys provenance; always keep a reversible `entity_link` mapping table with match score and rule version, and watch for **transitive closure snowballing** where A≈B and B≈C wrongly fuses A=C).
+- **Graph Modeling:** Keep 1–2 hop lookups in relational tables (`edges(src_id, dst_id, rel_type, valid_from)`); graduate to a Property Graph / Graph engine only when variable-length traversals (`3+` hops), shortest-path, or community/GNN features dominate.
