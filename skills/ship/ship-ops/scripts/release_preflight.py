@@ -89,6 +89,45 @@ def get_repo_root(cwd: Path) -> Path:
     return Path(out.strip()).resolve()
 
 
+def unquote_git_path(raw: str) -> str:
+    """Decode Git C-quoted paths (including UTF-8 octal byte escapes) without mojibake."""
+    s = raw.rstrip("\r\n")
+    if not (len(s) >= 2 and s[0] == '"' and s[-1] == '"'):
+        return s
+    inner = s[1:-1]
+    buf = bytearray()
+    i = 0
+    n = len(inner)
+    simple_escapes = {
+        "\\": 0x5C,
+        '"': 0x22,
+        "a": 0x07,
+        "b": 0x08,
+        "f": 0x0C,
+        "n": 0x0A,
+        "r": 0x0D,
+        "t": 0x09,
+        "v": 0x0B,
+    }
+    while i < n:
+        ch = inner[i]
+        if ch == "\\" and i + 1 < n:
+            nxt = inner[i + 1]
+            if nxt in simple_escapes:
+                buf.append(simple_escapes[nxt])
+                i += 2
+                continue
+            if i + 3 < n and all(c in "01234567" for c in inner[i + 1 : i + 4]):
+                oct_val = int(inner[i + 1 : i + 4], 8)
+                if oct_val <= 255:
+                    buf.append(oct_val)
+                    i += 4
+                    continue
+        buf.extend(ch.encode("utf-8", errors="surrogateescape"))
+        i += 1
+    return buf.decode("utf-8", errors="surrogateescape")
+
+
 def compute_qa_fingerprint(cwd: Path, repo_root: Path) -> dict[str, Any]:
     """Match qa-verify/scripts/fingerprint.py byte-for-byte."""
     rc, head_out, err = run_git(cwd, ["rev-parse", "--short", "HEAD"])
@@ -96,11 +135,11 @@ def compute_qa_fingerprint(cwd: Path, repo_root: Path) -> dict[str, Any]:
         raise RuntimeError(err.strip() or "git rev-parse HEAD failed")
     head = head_out.strip()
 
-    rc, status, err = run_git(cwd, ["status", "--porcelain"])
+    rc, status, err = run_git(cwd, ["-c", "core.quotepath=false", "status", "--porcelain", "-uall"])
     if rc != 0:
         raise RuntimeError(err.strip() or "git status failed")
 
-    rc, diff, err = run_git(cwd, ["diff", "HEAD"])
+    rc, diff, err = run_git(cwd, ["-c", "core.quotepath=false", "diff", "HEAD"])
     if rc != 0:
         raise RuntimeError(err.strip() or "git diff HEAD failed")
 
@@ -113,12 +152,12 @@ def compute_qa_fingerprint(cwd: Path, repo_root: Path) -> dict[str, Any]:
 
     for line in status.splitlines():
         if line.startswith("?? "):
-            rel = line[3:].strip().strip('"')
+            rel = unquote_git_path(line[3:])
             p = repo_root / rel
             if not p.is_file():
                 p = cwd / rel
             if p.is_file():
-                h.update(f"\n---UNTRACKED:{rel}---\n".encode("utf-8"))
+                h.update(f"\n---UNTRACKED:{rel}---\n".encode("utf-8", errors="surrogateescape"))
                 h.update(p.read_bytes())
 
     digest = h.hexdigest()[:12]
@@ -1420,7 +1459,7 @@ def _collect_untracked_files(repo_root: Path) -> list[str]:
     rc, out, _ = run_git(repo_root, ["-c", "core.quotepath=false", "ls-files", "--others", "--exclude-standard"])
     if rc != 0:
         return []
-    return [ln.strip() for ln in out.splitlines() if ln.strip()]
+    return [unquote_git_path(ln) for ln in out.splitlines() if ln.strip()]
 
 
 def main() -> int:

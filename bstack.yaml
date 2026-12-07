@@ -51,7 +51,7 @@ layers:
 
   - id: review
     title: Review & QA
-    blurb: "Receipt-Driven Development (RDD): cross-model adversarial review (with PQC & agentic security checks), live behavioral QA, and fingerprint-bound receipts."
+    blurb: "Receipt-Driven Development (RDD): cross-model adversarial review (with PQC & agentic security checks), Playwright + direct CDP live browser QA, anti-reward-hacking test integrity audits, PBT/DST/flakiness engineering, and fingerprint-bound receipts."
     skills:
       - adversarial-review
       - qa-verify

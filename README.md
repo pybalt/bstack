@@ -2,14 +2,14 @@
 
 Personal development skill stack for coding agents, organized **by engineering workflow stage** rather than by programming language or vendor CLI.
 
-The canonical stack manifest lives in [`bstack.yaml`](./bstack.yaml) (**10 stages, 17 curated skills, 19 zero-dependency stdlib scripts**), compatible with any agent supporting the `SKILL.md` standard (Antigravity, Claude Code, Codex, Cursor, Hermes, etc.).
+The canonical stack manifest lives in [`bstack.yaml`](./bstack.yaml) (**10 stages, 17 curated skills, 24 zero-dependency scripts** — 22 Python stdlib + 2 Node 22+ CDP), compatible with any agent supporting the `SKILL.md` standard (Antigravity, Claude Code, Codex, Cursor, Hermes, etc.).
 
 ## Core Principles
 
 - **Proportional simplicity, zero technical debt:** overengineering is treated as a defect; ceremony and architecture scale with measured problem size and risk (**ODD** — Organic-Driven Development).
 - **Observability & Security by Design (2026 PQC-Ready):** structured logs, high-cardinality wide events, SLO burn-rate gates, Post-Quantum Cryptography (NIST IR 8547 / CNSA 2.0 / RFC 10024 / CycloneDX 1.6 CBOM), OWASP ASVS 5.0, and Agentic Top 10 (`ASI01`–`ASI10`) trust boundaries are built in from day one, never deferred.
 - **Verifying beats generating (RDD) + mandatory documentation closure:** frozen diff fingerprints, cross-model adversarial review (*Author ≠ Reviewer*), real behavioral QA, evidence-backed receipts that invalidate on 1-byte drift, and mandatory post-QA ADR/architecture/decision persistence to the workspace's knowledge sink(s).
-- **Standards-compliant 3-tier Progressive Disclosure:** every skill separates lean `SKILL.md` routers from on-demand `references/`, deterministic Python 3 stdlib `scripts/` (JSON stdout, exit `1` on blockers), and copy-ready `assets/` templates.
+- **Standards-compliant 3-tier Progressive Disclosure:** every skill separates lean `SKILL.md` routers from on-demand `references/`, deterministic zero-dependency `scripts/` (Python 3 stdlib & Node 22+ CDP, JSON stdout, exit `1` on blockers), and copy-ready `assets/` templates.
 - **Context & environment parity:** prod-parity sandboxes gated by model privacy, Organizational Knowledge MCP, cross-session memory (e.g., [Engram](https://github.com/Gentleman-Programming/engram)), token-saving CLI proxies, and Linux-first execution.
 
 ## Workflow Stages
@@ -22,7 +22,7 @@ The canonical stack manifest lives in [`bstack.yaml`](./bstack.yaml) (**10 stage
 | 4 | **Build** (`build`) | ODD execution; unified UI/UX (5-layer cognitive-load critique, APCA CDP probe, charts/tables, motion, mobile QA); production backend systems (PG 11–18 zero-downtime DDL, OpenAPI 3.1/RFC 9457, resilience/pools/keep-alive, OAuth DPoP/JWT/ReBAC); AI engineering (error-analysis evals, Rogan-Gladen & `pass^k`, KV-cache prefix stability, ACI tools, bounded agents & MAST). | `odd-build`, `uiux`, `backend`, `ai-engineering` |
 | 5 | **Delegate** (`delegate`) | Context-safe multi-agent orchestration, worktree isolation, and cross-family model routing. | `delegate` |
 | 6 | **Debug** (`debug`) | Systematic 4-phase root-cause investigation with tight feedback loops and automated `git bisect`. | `systematic-debugging` |
-| 7 | **Review & QA** (`review`) | Receipt-Driven Development (RDD): cross-model adversarial review (including PQC & `ASI01`–`ASI10` checks), live behavioral QA, and fingerprint-bound receipts. | `adversarial-review`, `qa-verify` |
+| 7 | **Review & QA** (`review`) | Receipt-Driven Development (RDD): cross-model adversarial review (including PQC & `ASI01`–`ASI10` checks); frontier QA (`qa-verify v2`: Playwright + direct CDP live browser verification, anti-reward-hacking test integrity audits, PBT/Swarm/Mutation/DST/flakiness engineering, and fingerprint-bound receipts). | `adversarial-review`, `qa-verify` |
 | 8 | **Ship & Ops** (`ship`) | Release preflight (`GO`/`CAUTION`/`NO-GO`), DORA AI-batch stability guards, progressive rings, configs-as-code LKG bounds, SLOs/MWMBR burn alerts & error-budget policy gates, high-cardinality OTel observability, tombstoned feature flags, incident command, and blameless postmortems. | `ship-ops` |
 | 9 | **Data Architecture, Engineering & Science** (`data`) | Unified router covering DB/storage selection & throughput physics, modeling/contracts, idempotent pipelines/backfills, distributed systems & sketches, DQ/reconciliation & stat traps, FinOps/migrations/multi-tenant security, business metrics & RAG data pipelines, A/B experimentation & causality, ML leakage guards, optimization, and MLOps. | `data` |
 | 10 | **Cross-Cutting** (`cross-cutting`) | Post-quantum cryptography (NIST IR 8547 / CNSA 2.0 / RFC 10024 / CycloneDX 1.6 CBOM), AppSec ASVS 5.0, AI/Agentic (`ASI01`–`ASI10` / CaMeL / MCP pinning), CI/CD supply-chain & static scanning; interactive visual briefs (19 pure-SVG charts, desktop + mobile); multi-family evolutionary optimization. | `security`, `visual-brief`, `evolve` |

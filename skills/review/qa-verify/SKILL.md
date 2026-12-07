@@ -1,42 +1,64 @@
 ---
 name: qa-verify
-description: "Use when proving that a completed change actually works before committing, merging, or delivering by running fail-closed mechanical gates, real behavioral/E2E QA, live observability/security signal checks, and issuing a fingerprint-bound RDD Verification Receipt. Do not use to assume correctness from reading code alone."
-version: 1.0.0
+description: "Use when architecting test suites or proving a completed change actually works before committing, merging, or delivering: enforcing Google Resource-Envelope Test Sizes (Small/Medium/Large), Trophy vs Pyramid, Sociable tests, and Fakes over Mocks; applying Property-Based, Swarm, diff-scoped Mutation (Meta ACH), Deterministic Simulation (DST/Vortex), or Quint/FizzBee trace validation; deflaking async, concurrency, and order-dependent tests; executing live Playwright + Chrome DevTools Protocol (CDP) browser QA (hydration, console/network errors, ARIA snapshots, page.clock, throttling, heap leaks); blocking coding-agent test tampering (sys.exit(0), conftest hooks, AlwaysEqual, Red-Green-Verify); and issuing fingerprint-bound RDD Verification Receipts with live observability/security audits and post-QA knowledge closure. Skip for static diff red-teaming (adversarial-review), APCA/layout audits (uiux), or post-QA release preflight (ship-ops)."
+version: 2.0.0
 author: Leonel Baltazar Bravo
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
-    tags: [qa, verification, rdd, receipt, e2e, observability, security, quality-gate]
-    related_skills: [adversarial-review, odd-build, visual-brief, systematic-debugging, uiux, environment]
+    tags: [qa, verification, rdd, receipt, testing, playwright, cdp, mutation-testing, dst, flaky-tests, test-integrity, observability, quality-gate]
+    related_skills: [adversarial-review, odd-build, ship-ops, uiux, backend, security, ai-engineering, systematic-debugging, visual-brief, environment]
 ---
 
-# QA Verify (Receipt-Driven Verification & Real Behavioral QA)
+# QA Verify (Verification Architecture, Live Browser/CDP QA & RDD Receipts)
 
-Close the *verification gap* with **executed proof**, not optimistic summaries. No task is complete until a **fingerprint-bound RDD Receipt** passes on the exact final state of the code.
-
-```text
-RDD LAW: VERIFYING BEATS GENERATING — ONE EDITED BYTE INVALIDATES THE RECEIPT
-```
+Close the verification gap with **executed, tamper-resistant proof**. One edited byte invalidates the RDD Receipt.
 
 ## When to Use — and When NOT to Use
 
-- **Use before:** committing a milestone, opening a PR, merging, deploying, or telling the user *"it's done / fixed / ready"*.
-- **Do NOT use to:** rubber-stamp code by inspection, cite stale test output from before your last edit, or mask broken tests by relaxing assertions.
+- **Use when:** architecting Small/Medium/Large suites or test doubles; adding PBT, Swarm, Mutation, DST/Vortex, or formal trace checks; deflaking CI; running live Playwright/CDP browser, CLI, or API behavioral QA; auditing test integrity; or issuing a final RDD Verification Receipt before committing, merging, or shipping.
+- **Cross-link only (do NOT duplicate):** pre-QA diff red-team (`adversarial-review`); APCA contrast, touch targets & `audit_cdp.mjs` (`uiux`); Testcontainers, `oasdiff`, Schemathesis & N+1 SQL (`backend`); LLM evals, Rogan-Gladen & `pass^k` (`ai-engineering`); 4-tier warehouse reconciliation (`data`); post-QA deploy preflight & MWMBR (`ship-ops`); static security/PQC scans (`security`); 4-phase RCA & `git bisect` (`systematic-debugging`).
 
-## Progressive Disclosure & Executable Helpers
+## 1. Mode Router (Strict Progressive Disclosure)
 
-- Load **`references/qa-receipt-protocol.md`** before issuing a receipt (Domain QA Matrix, Live Observability/Security Verification, and Knowledge Closure rules).
-- **Scripts:**
-  - `python3 scripts/fingerprint.py --cwd .` — freeze pre-QA fingerprint; re-run with `--compare <fingerprint>` right before delivery (exits `1` on 1-byte drift).
-  - `python3 scripts/scan_diff_hygiene.py --cwd .` — fail-closed scan for secrets, `[DEBUG-*]` tags, hardcoded home paths, `.env`, and leftover `spikes/`.
-- **Assets:** Format the receipt with **`assets/receipt-template.md`** and document final ADRs/architecture/changes using **`assets/adr-and-closure-template.md`**.
+Load **ONLY the 1–2 `references/*.md` files** matching the active task — never read the full directory upfront.
 
-## Non-Negotiable Operating Laws
+| Active Verification Task | Load ONLY these file(s) | Scripts / Assets |
+| :--- | :--- | :--- |
+| **Test Sizes (Small/Medium/Large), Trophy vs Pyramid, Sociable vs Solitary, Doubles, PTS** | `references/01-verification-architecture-and-doubles.md` | — |
+| **PBT, Swarm Testing, Mutation/ACH, DST + Vortex, Quint/FizzBee Trace Validation, Fuzzing** | `references/02-property-mutation-dst-and-oracles.md` | — |
+| **Flaky test physics, async/concurrency/order determinism, stress-repeat & quarantine SLA** | `references/03-flaky-tests-and-determinism.md` | `scripts/test_integrity_audit.py` |
+| **Live Playwright + CDP browser QA (hydration, ARIA snapshots, `page.clock`, throttling, heap)** | `references/04-browser-playwright-and-cdp-qa.md` | `scripts/browser_cdp_verify.mjs` |
+| **Coding-agent anti-cheating (`QA001`–`QA008`), test-surface locking, Red-Green-Verify** | `references/05-test-integrity-and-anti-cheating.md` | `scripts/test_integrity_audit.py`, `scripts/fingerprint.py` |
+| **RDD Fingerprint Freezing, 4-Layer Pyramid, Live Telemetry/Security & Knowledge Closure** | `references/06-rdd-receipts-and-closure.md` | `scripts/fingerprint.py`, `scripts/scan_diff_hygiene.py`, `assets/receipt-template.md`, `assets/adr-and-closure-template.md` |
+| **Rapid failure-mode lookup or pre-PR audit across all 22 empirical `qa/*` traps** | `references/07-failure-catalog.md` | All scripts |
 
-1. **Freeze the exact candidate fingerprint first.** Run `scripts/fingerprint.py` before QA and `--compare` at closure. **If ANY file changes after QA starts, the receipt is VOID** — re-freeze and re-run affected gates.
-2. **Mechanical gates are fail-closed.** Build, typecheck, linter, `scripts/scan_diff_hygiene.py`, and affected automated tests MUST pass cleanly before behavioral QA. Never ignore or suppress a failing check to move forward.
-3. **Exercise real behavior, not just unit mocks.** Run the actual CLI, API endpoint, prod-parity Tier A/B query (`environment`), or live browser UI across **happy paths AND edge states** (invalid inputs, empty, loading, error, timeout, mobile + desktop for UI).
-4. **Verify emitted observability & security signals live.** Inspect actual structured logs, error responses, and metrics produced during QA: confirm key events fire, correlation IDs appear, and **zero secrets/tokens/PII leak**.
-5. **Separate Verified from Unverified with brutal honesty.** Every RDD Receipt must list exact commands run + observed exit codes/counts AND explicitly list anything that could **not** be executed. Never treat exit `0` or HTTP `200` alone as proof without checking actual payload/state.
-6. **Mandatory post-QA documentation closure (last step before declaring done).** For every non-trivial feature, architectural decision, refactor, or resolved incident, **persist ADRs, design/architecture updates, and actual changes** (`assets/adr-and-closure-template.md`) to the workspace's configured **Knowledge Sink(s)**: Visual Architecture Board (via MCP) and/or Repo ADRs (`docs/adr/`, `ARCHITECTURE.md`) **and/or** cross-session memory (e.g., **Engram**). Pair complex releases with a **`visual-brief`** (*Change Walkthrough*). Only trivial inline edits with zero design impact may mark this `N/A`.
+**Deterministic Scripts (JSON stdout; exit `0`=pass, `1`=blocking, `2`=error):**
+- `python3 scripts/fingerprint.py --cwd . [--compare <fp>] [--compare-tests <hash>]` — freezes HEAD + diff + `-uall` untracked files + `test_surface_hash`.
+- `python3 scripts/scan_diff_hygiene.py --cwd . [--base <ref>]` — redacted secret, `.env`, debug-tag, path, and `spikes/` diff scanner.
+- `python3 scripts/test_integrity_audit.py [target] [--cwd .] [--base <ref>] [--junit <xml>] [--baseline-junit <xml>] [--max-skip-pct 5] [--max-test-sec 30] [--fail-on high]` — static/diff/JUnit `QA001`–`QA008` integrity gate.
+- `node scripts/browser_cdp_verify.mjs <url-or-file> [--cdp-url http://127.0.0.1:9222] [--actions steps.json] [--throttle fast3g] [--cpu-rate 4] [--width 1280] [--height 800] [--timeout 30] [--storage-state s.json] [--cookie k=v] [--allow-status 404] [--max-cls 0.1] [--max-lcp-ms 2500] [--max-heap-mb 250] [--screenshot-on-fail fail.png] [--json]` — fail-closed raw-CDP runtime/hydration/perf verifier.
+
+## 2. Task & Invariant Lock
+
+Before running QA or authoring tests, **state 2 lines out loud**:
+1. **Active Mode & Verification Target** (e.g., *RDD Closure — Checkout UI + API* · *Deflake — Async Order Suite* · *Test Design — Ledger State Machine*).
+2. **Primary Verification Invariant** (e.g., *Zero 1-byte/test-surface drift* · *Zero console/hydration/4xx errors* · *Mutation-killed invariant + Red-Green-Verify*).
+
+## 3. Universal Non-Negotiable Operating Laws
+
+1. **Freeze fingerprint + `test_surface_hash` before QA; re-verify at closure.** Any 1-byte edit voids the receipt; re-freeze and re-run affected gates.
+2. **Fail closed on mechanical, hygiene, and integrity gates.** Build, types, lint, `scan_diff_hygiene.py`, `test_integrity_audit.py` (`QA001`–`QA008`), and tests MUST pass cleanly before behavioral QA.
+3. **Test observable behavior, never implementation details.** Default to `Small` resource-envelope sociable tests with Fakes over Mocks; mock only unmanaged external side effects.
+4. **Prove bugfixes with Red-Green-Verify; never trust line coverage alone.** Demonstrate failure before the fix hunk and pass after; validate critical logic with PBT/Swarm/diff-scoped Mutation or DST + Vortex.
+5. **Never mask flakes with permanent retries or fixed sleeps.** Replace sleeps with condition waits, isolate state under shuffled runs, stress-repeat (`20×`), and enforce `<=14d` quarantine fix-or-delete.
+6. **Attach browser fail-closed listeners and `page.clock.install()` BEFORE `page.goto()`.** Verify real hydration, ARIA snapshots, network/console cleanliness, and CDP perf/heap invariants live — never treat HTTP `200` or exit `0` alone as proof.
+7. **Verify live observability & security signals during execution.** Confirm structured logs, correlation IDs, and metrics emit with zero secrets, tokens, or PII leaked.
+8. **Enforce brutal Scope Honesty and mandatory Knowledge Closure.** Separate **Verified**, **Sampled**, and **Unverified** items in `assets/receipt-template.md`, and persist ADRs/changes (`assets/adr-and-closure-template.md`) to configured knowledge sinks (pair complex releases with `visual-brief`).
+
+## 4. Verification & Completion Gate (Anti-Rationalization)
+
+- [ ] **Mechanical + Integrity Gate:** `fingerprint.py` frozen, `scan_diff_hygiene.py` clean, `test_integrity_audit.py` clean (`QA001`–`QA008`), and targeted/regression suites pass.
+- [ ] **Real Behavioral + Telemetry Proof:** Live runtime/CLI/API or `browser_cdp_verify.mjs` executed across happy + edge states with structured logs/metrics verified and zero leaks.
+- [ ] **Unchanged Fingerprint & Closure:** `fingerprint.py --compare <fp> --compare-tests <hash>` exits `0`, `assets/receipt-template.md` populated honestly, and `assets/adr-and-closure-template.md` persisted (or `N/A` justified for trivial inline edits).
