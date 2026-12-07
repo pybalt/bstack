@@ -32,7 +32,8 @@ The canonical stack manifest lives in [`bstack.yaml`](./bstack.yaml) (**10 stage
 - `bstack.yaml`: declarative manifest of workflow stages and skills.
 - `skills/<stage>/<skill>/`: all 17 canonical, agent-agnostic skills (`SKILL.md`, `references/`, `scripts/`, `assets/`).
 - `adapters/<agent>.json`: lightweight per-IDE runtime adapters (`antigravity`, `claude`, `codex`, `cursor`, `hermes`) automatically appended during install so skills leverage each host's native primitives (e.g., Antigravity HTML Artifacts & `<agent-embed>`, `ask_question`, `invoke_subagent`) without polluting the canonical skills.
-- `install.py` / `install.ps1` / `install.sh`: installs the stack directly from `./skills/` (or a `.zip` bundle) and applies the matching host adapter (disable with `--no-adapter`).
+- `rules/bstack-workflow.md`: portable always-on workflow rule template (10-stage skill router, visual-first communication via `visual-brief`, and ODD/RDD/security invariants) installed into `~/.gemini/config/rules/bstack-workflow.md` for Antigravity (disable with `--no-rules`).
+- `install.py` / `install.ps1` / `install.sh`: installs the stack directly from `./skills/` (or a `.zip` bundle), applies the matching host adapter (disable with `--no-adapter`), and installs global workflow rules where supported (disable with `--no-rules`).
 - `build.py`: validates every declared skill and optionally builds an offline `dist/bstack-<version>.zip` bundle with `MANIFEST.json` (`sha256` per file).
 
 ## Quick Install

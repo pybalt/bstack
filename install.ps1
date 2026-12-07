@@ -7,6 +7,7 @@ param(
     [string]$Zip,
     [string]$SkillsDir,
     [switch]$NoAdapter,
+    [switch]$NoRules,
     [switch]$Force,
     [switch]$DryRun
 )
@@ -21,6 +22,7 @@ if ($Layout) { $ArgsList += @("--layout", $Layout) }
 if ($Zip) { $ArgsList += @("--zip", $Zip) }
 if ($SkillsDir) { $ArgsList += @("--skills-dir", $SkillsDir) }
 if ($NoAdapter) { $ArgsList += "--no-adapter" }
+if ($NoRules) { $ArgsList += "--no-rules" }
 if ($Force) { $ArgsList += "--force" }
 if ($DryRun) { $ArgsList += "--dry-run" }
 

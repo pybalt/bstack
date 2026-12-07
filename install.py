@@ -44,6 +44,32 @@ def agent_target(agent: str) -> tuple[Path, str]:
     raise ValueError(f"Unsupported agent: {agent}")
 
 
+def agent_rule_target(agent: str) -> Path | None:
+    """Return global always-on rule destination for agents that support modular rules."""
+    if agent == "antigravity":
+        return Path.home() / ".gemini" / "config" / "rules" / "bstack-workflow.md"
+    return None
+
+
+def install_global_rule(agent: str, skills_root: Path, force: bool, dry_run: bool) -> str | None:
+    """Render and install rules/bstack-workflow.md with resolved skills path."""
+    rule_dst = agent_rule_target(agent)
+    rule_src = ROOT / "rules" / "bstack-workflow.md"
+    if rule_dst is None or not rule_src.is_file():
+        return None
+    existed = rule_dst.exists()
+    if existed and not force:
+        return "skipped"
+    if dry_run:
+        return "updated" if existed else "installed"
+    rendered = rule_src.read_text(encoding="utf-8").replace(
+        "{{SKILLS_DIR}}", skills_root.resolve().as_posix()
+    )
+    rule_dst.parent.mkdir(parents=True, exist_ok=True)
+    rule_dst.write_text(rendered, encoding="utf-8")
+    return "updated" if existed else "installed"
+
+
 def load_adapter(agent: str) -> dict[str, str]:
     path = ROOT / "adapters" / f"{agent}.json"
     if not path.is_file():
@@ -140,6 +166,7 @@ def main() -> int:
     ap.add_argument("--zip", type=Path, dest="zip_path", help="Source bstack-<version>.zip bundle.")
     ap.add_argument("--skills-dir", help="Local source directory to search for skills.")
     ap.add_argument("--no-adapter", action="store_true", help="Skip per-IDE host runtime adapter injection.")
+    ap.add_argument("--no-rules", action="store_true", help="Skip global always-on workflow rule installation.")
     ap.add_argument("--force", action="store_true", help="Overwrite existing skills at destination.")
     ap.add_argument("--dry-run", action="store_true", help="Preview actions without copying files.")
     args = ap.parse_args()
@@ -181,11 +208,15 @@ def main() -> int:
                 counts[status] += 1
                 if status != "skipped" and apply_adapter(dst, name, adapter_map, dry_run=args.dry_run):
                     counts["adapted"] += 1
+            rule_status = None if (args.no_rules or label == "custom") else install_global_rule(
+                label, dest_root, force=args.force, dry_run=args.dry_run
+            )
             prefix = "[dry-run] " if args.dry_run else ""
+            rule_note = f", rule {rule_status}" if rule_status else ""
             print(
                 f"{prefix}{label} ({dest_root}, {layout}): "
                 f"{counts['installed']} installed, {counts['updated']} updated, "
-                f"{counts['skipped']} skipped, {counts['adapted']} adapted"
+                f"{counts['skipped']} skipped, {counts['adapted']} adapted{rule_note}"
             )
     return 0
 
